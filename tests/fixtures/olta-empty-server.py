@@ -22,7 +22,16 @@ def handler(request):
     kind = next(k for k, s in SOURCES.items() if s.collection == form["collection"])
     if "__timeout__" in query:
         raise httpx.ReadTimeout("offline timeout", request=request)
-    if "__missing__" in query or ("__partial__" in query and kind in ("moleg", "audit")):
+    if query == "__public_page__" and kind == "interpretation":
+        offset = int(form["startCount"])
+        rows = [
+            f'<li><p><span class="part">취득세</span>합성-{index} (2026.01.01)</p>'
+            f'<p class="tt"><a onclick="javascript:authoritativePopUp({61000000 + index})">합성 제목</a></p>'
+            '<p class="txt">합성 요지</p></li>'
+            for index in range(offset, min(offset + 10, 25))
+        ]
+        html = '<p class="count">검색총건수 <span>25</span>건</p>' + ''.join(rows)
+    elif "__missing__" in query or ("__partial__" in query and kind in ("moleg", "audit")):
         html = '<html>maintenance</html>'
     elif "__contradiction__" in query or "__positive__" in query:
         with gzip.open(source / "tests/fixtures" / f"olta_search_{kind}.html.gz", "rt", encoding="utf-8") as stream:

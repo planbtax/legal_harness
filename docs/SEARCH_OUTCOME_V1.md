@@ -13,6 +13,10 @@ optional outcome collector, the law-provider normalization and the legacy fork
 proof paths. Trusted versions and commits are recorded in the
 [search outcome contracts](../upstreams/search-outcome-contracts.json).
 
+`/health.retrieval_outcomes.enabled` reports whether the retrieval contract is
+active. With the official provider it stays true when the optional collector
+is disabled. The optional `/health.retrieval_outcomes.recorder` reports collection status.
+
 For official `zisu17/korean-taxlaw-mcp` v2.1.5, the private search adapter runs
 with the installed package and uses its source clients, cache, timeouts, retries
 and rate limits to verify the requested list.

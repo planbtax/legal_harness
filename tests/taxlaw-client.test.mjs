@@ -63,6 +63,21 @@ test('only OLTA list searches receive a default limit', async () => {
   assert.equal(Object.hasOwn(query, 'limit'), false);
 });
 
+test('optional search verification leaves the shared client alone near the deadline', async () => {
+  const calls = [];
+  const evidence = { status: 'unverified' };
+  const client = new TaxLawClient({ callTool: async (...args) => {
+    calls.push(args);
+    return { result: { structuredContent: evidence } };
+  } });
+  const args = { query: 'fixture' };
+  assert.equal(await client.verifySearch('search_local_tax_interpretations', args, 999), undefined);
+  assert.equal(calls.length, 0);
+  assert.equal(await client.verifySearch('search_local_tax_interpretations', args, 1000), evidence);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][2], 1000);
+});
+
 test('NTS application failures cannot become successful retrievals even when MCP isError is false', () => {
   for (const [code, status] of Object.entries({ NOT_FOUND: 404, DETAIL_NOT_AVAILABLE: 502, UPSTREAM_ERROR: 502, PARSE_ERROR: 502, RATE_LIMITED: 429, INVALID_INPUT: 400, AMBIGUOUS_DOCUMENT_NUMBER: 409, LOOKUP_INCOMPLETE: 502, TIMEOUT: 504 })) {
     assert.throws(() => normalizeTaxLawResult(response(code, { ok: false, error: { code, message: 'source result' } })), error =>

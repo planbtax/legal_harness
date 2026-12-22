@@ -8,7 +8,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { UsageStore, readUsage, readMorningUsage } from '../dist/usage.js';
-import { usageFailureCode } from '../dist/usageFailures.js';
+import { failureCategory, usageFailureCode } from '../dist/usageFailures.js';
 import { prepareUsageMail } from '../dist/usageMail.js';
 import { createApp } from '../dist/app.js';
 import { LawMcpError } from '../dist/koreanLawClient.js';
@@ -47,6 +47,10 @@ test('reason labels inspect bounded protocol fields, never prose, arbitrary code
   assert.equal(usageFailureCode({isError:true,content:[{type:'text',text:'[UPSTREAM_NO_DATA] private query'}]}),'UPSTREAM_NO_DATA');
   assert.equal(usageFailureCode({isError:true,content:[{type:'text',text:'[PRIVATE_CODE_481237] private query'}]}),'UNCLASSIFIED_ERROR');
   assert.equal(usageFailureCode({code:'PRIVATE_CODE_481237',message:'NOT_FOUND'}),'UNCLASSIFIED_ERROR');
+  for (const code of ['NTS_INTERPRETATION_DELETED', 'NTS_INTERPRETATION_DELETION_SCHEDULED', 'NTS_INTERPRETATION_MAINTENANCE_UNCONFIRMED']) {
+    assert.equal(usageFailureCode(failure(code)), code);
+    assert.equal(failureCategory(code), 'state');
+  }
   assert.equal(usageFailureCode({isError:true,content:[{type:'text',text:'{"padding":"'+ 'x'.repeat(20000)+'","code":"NOT_FOUND"}'}]}),'UNCLASSIFIED_ERROR');
   const guarded={};Object.defineProperty(guarded,'code',{get(){throw Error('must not invoke getter');}});
   assert.equal(usageFailureCode(guarded),'UNCLASSIFIED_ERROR');

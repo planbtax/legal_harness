@@ -64,6 +64,8 @@ class SearchForm(HTMLParser):
 
 def check_local_list(html: str, filters: dict[str, str]) -> int:
     total = parse_total(html)
+    if total is None:
+        raise ScopeUnverified
     rows = parse_rows(html)
     # If the provider parser discarded a malformed row, its result header still
     # exposes the discrepancy. Ignore commented templates before this check.
@@ -78,7 +80,7 @@ def check_local_list(html: str, filters: dict[str, str]) -> int:
 
 
 async def local_evidence(tool: str, args: dict[str, Any], limit: int) -> dict[str, Any]:
-    kind_type = args.get("type", "all")
+    kind_type = args.get("type") or "all"
     if tool == "search_local_tax_interpretations":
         kinds = INTERPRETATION_KINDS if kind_type == "all" else (
             {"mois": "interpretation", "moleg": "moleg", "local_gov": "local_gov"}[kind_type],
@@ -95,7 +97,7 @@ async def local_evidence(tool: str, args: dict[str, Any], limit: int) -> dict[st
     end = _site_date(args.get("date_to"), default="", field="date_to")
     if end and start > end:
         raise ScopeUnverified
-    sort = "DATE" if kind_type == "local_gov" else LOCAL_SORT[args.get("sort", "relevance")]
+    sort = "DATE" if kind_type == "local_gov" else LOCAL_SORT[args.get("sort") or "relevance"]
     counts = []
     for kind in kinds:
         if kind == "local_gov":
@@ -160,7 +162,7 @@ def check_national_list(payload: dict[str, Any], classes: list[str],
 
 
 async def national_evidence(tool: str, args: dict[str, Any], page: int, limit: int) -> dict[str, Any]:
-    kind_type = args.get("type", "all")
+    kind_type = args.get("type") or "all"
     type_codes = _INTERPRETATION_TYPE_CODE if tool == "search_tax_interpretations" else _DECISION_TYPE_CODE
     classes = list(type_codes.values()) if kind_type == "all" else [type_codes[kind_type]]
     tax_codes, unresolved = _resolve_tax_types(args.get("tax_type"))
@@ -202,9 +204,11 @@ async def harness_verify_taxlaw_search(
     """Private read-only verification against the exact requested list scope."""
     local = source_tool.startswith("search_local_")
     page, limit = arguments.get("page", 1), arguments.get("limit", DEFAULT_SEARCH_LIMIT)
+    numbered = any(isinstance(value, str) and value.strip()
+                   for value in (arguments.get("document_number"), arguments.get("case_number")))
     if (type(page) is not int or type(limit) is not int or page < 1
             or not 1 <= limit <= (50 if local else 100) or local and page != 1
-            or arguments.get("document_number") or arguments.get("case_number")):
+            or numbered):
         return {"status": "unverified"}
     try:
         async with asyncio.timeout(15):
