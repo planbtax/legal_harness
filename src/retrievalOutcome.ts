@@ -153,6 +153,7 @@ function validateOfficialList(name: string, args: Record<string, unknown>, resul
     if (error !== undefined || result?.isError === true) return;
     const data = object(result?.structuredContent), page = args.page ?? 1, limit = args.limit ?? OLTA_LIST_DEFAULT_LIMIT;
     if (!wholeCount(data.total) || !Array.isArray(data.items) || !wholeCount(page) || page < 1 || !wholeCount(limit) || limit < 1) return;
+    // Official v2.1.5 fetches ten rows per OLTA request, then slices the public page by its requested limit.
     if (data.items.length > Math.min(limit, Math.max(0, data.total - (page - 1) * limit))) return { status: 'failed' };
     const kinds = firstPageLocalKinds(name, args);
     if (kinds && data.countsByKind !== undefined) {

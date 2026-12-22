@@ -3,22 +3,27 @@ import { documentDateIso, object, short } from './researchIdentity.js';
 
 type Status = 'deleted' | 'deletion_scheduled' | 'maintained' | 'not_listed' | 'unknown';
 type Case = { document_number: string; document_id?: string };
-type MaintenanceRecord = { maintenance_id: string; registered_date?: string; maintained_cases: Case[] };
+type MaintenanceRecord = { maintenance_id: string; registered_date?: string; maintained_cases: Case[];
+  more_deleted_cases?: number; more_maintained_cases?: number };
 export type TaxMaintenance = { status: Status; list_updated?: string; records?: MaintenanceRecord[] };
 export type ListedMaintenance = MaintenanceRecord & { status: 'deleted' | 'deletion_scheduled'; deleted_ids: string[] };
 
 const statuses = new Set<unknown>(['deleted', 'deletion_scheduled', 'maintained', 'not_listed', 'unknown']);
 const date = (value: unknown) => documentDateIso(value) ?? undefined;
 const identifier = (value: unknown) => typeof value === 'string' && /^\d{18}$/.test(value) ? value : undefined;
-const cases = (value: unknown) => Array.isArray(value) ? value.slice(0, 10).map(object) : [];
+const cases = (value: unknown) => Array.isArray(value) ? value.map(object) : [];
+const omittedCount = (value: unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : undefined;
 
 function recordOf(value: Record<string, unknown>): MaintenanceRecord | undefined {
   const id = identifier(value.maintenanceId);
   if (!id) return;
-  return { maintenance_id: id, registered_date: date(value.registeredDate), maintained_cases: cases(value.maintainedCases).flatMap(item => {
-    const number = short(item.documentNumber, 160);
-    return number ? [{ document_number: number, document_id: identifier(item.ntstDcmId) }] : [];
-  }) };
+  const moreDeleted = omittedCount(value.moreDeletedCases), moreMaintained = omittedCount(value.moreMaintainedCases);
+  return { maintenance_id: id, registered_date: date(value.registeredDate),
+    ...(moreDeleted ? { more_deleted_cases: moreDeleted } : {}), ...(moreMaintained ? { more_maintained_cases: moreMaintained } : {}),
+    maintained_cases: cases(value.maintainedCases).flatMap(item => {
+      const number = short(item.documentNumber, 160);
+      return number ? [{ document_number: number, document_id: identifier(item.ntstDcmId) }] : [];
+    }) };
 }
 
 export function isMaintenanceSearch(tool: string, args: Record<string, unknown>) {
@@ -44,11 +49,12 @@ export function documentMaintenance(doc: Record<string, unknown>, local: boolean
 /** A list row may identify an archived document even when its general search index or body lookup fails. */
 export function listedMaintenance(data: Record<string, unknown>): ListedMaintenance[] {
   if (data.dateBasis !== 'maintenanceRegistered' || data.documentType !== '세법해석정비' || !Array.isArray(data.items)) return [];
-  return data.items.slice(0, 20).flatMap(row => {
+  return data.items.flatMap(row => {
     const value = object(row), record = recordOf(value);
     if (!record || (value.state !== 'completed' && value.state !== 'scheduled')) return [];
     const ids = cases(value.deletedCases).flatMap(item => identifier(item.ntstDcmId) ?? []);
-    return ids.length ? [{ ...record, status: value.state === 'completed' ? 'deleted' : 'deletion_scheduled', deleted_ids: ids }] : [];
+    return ids.length || record.more_deleted_cases
+      ? [{ ...record, status: value.state === 'completed' ? 'deleted' : 'deletion_scheduled', deleted_ids: ids }] : [];
   });
 }
 
@@ -56,19 +62,20 @@ export function listedMaintenance(data: Record<string, unknown>): ListedMaintena
 export function maintenanceFor(receipt: AdaptedEvidence, evidence: AdaptedEvidence[]): TaxMaintenance | undefined {
   if (receipt.identity?.namespace !== 'nts' || receipt.identity.family !== 'tax_document') return;
   const id = identifier(receipt.identity.document_id);
-  let observed = receipt.maintenance;
-  let deletion = observed?.status === 'deleted' ? observed : undefined;
+  let observed: TaxMaintenance | undefined;
+  let deletion: TaxMaintenance | undefined;
+  const observe = (status: TaxMaintenance) => {
+    observed = status;
+    if (status.status === 'deleted' || (status.status === 'deletion_scheduled' && deletion?.status !== 'deleted')) deletion = status;
+  };
+  if (receipt.maintenance) observe(receipt.maintenance);
   if (id) for (const source of evidence) {
     if (source.identity?.namespace === 'nts' && source.identity.family === 'tax_document' && source.identity.document_id === id
-      && source.maintenance) {
-      observed = source.maintenance;
-      if (observed.status === 'deleted') deletion = observed;
-    }
+      && source.maintenance) observe(source.maintenance);
     for (const row of source.maintenance_records ?? []) {
       if (row.deleted_ids.includes(id)) {
         const { status, deleted_ids: _ids, ...record } = row;
-        observed = { status, records: [record] };
-        if (status === 'deleted') deletion = observed;
+        observe({ status, records: [record] });
       }
     }
   }

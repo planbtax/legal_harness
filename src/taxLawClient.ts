@@ -99,7 +99,8 @@ export class TaxLawClient {
   get requestTimeoutMs() { return this.client.requestTimeoutMs; }
   async listTools() { return { server: { name: 'korean-taxlaw', version: pin.version }, tools: taxLawTools }; }
   async verifySearch(name: string, args: Record<string, unknown>, timeoutMs: number) {
-    if (!(timeoutMs > 0)) return undefined;
+    // Skip supplementary verification when the shared MCP process would have almost no time to answer.
+    if (!(timeoutMs >= 1000)) return undefined;
     try {
       const response = await this.client.callTool(TAXLAW_SEARCH_VERIFIER_TOOL, {
         source_tool: name, arguments: taxLawProviderArgs(name, args),

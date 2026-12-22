@@ -7,6 +7,7 @@ import { storedBytes, verifyManifest, type DocumentManifest } from './researchSt
 import { answerWritingGuide, researchReadingGuide } from './evidence.js';
 import { reviewRecoveryGuide } from './inputDiagnostics.js';
 import { buildStageGuide, type RequirementSourceGuide } from './stageGuides.js';
+import { currentMaintenanceIssue } from './taxMaintenance.js';
 
 type RecordValue = Record<string, any>;
 export const researchResponseContract = 'research-response-v3-fidelity-20261002';
@@ -33,7 +34,7 @@ function requirementSourceGuide(state: RecordValue, requirements: (Requirement &
   const manifests: DocumentManifest[] = state.manifests ?? [];
   const complete = new Map(manifests.filter(m => m.complete && verifyManifest(m, evidence)).map(m => [m.manifest_id, m]));
   const candidates = evidence.filter(e => e.manifest_id && complete.has(e.manifest_id)
-    && hasVersionedBody(e) && !conflictsWithCandidate(state.coverage?.candidates ?? [], e)
+    && hasVersionedBody(e) && !conflictsWithCandidate(state.coverage?.candidates ?? [], e) && !currentMaintenanceIssue(e.maintenance)
     && e.passages.some(p => p.body_scope === 'body_returned')).reverse();
   const rebindable = candidates.filter(e => complete.get(e.manifest_id!)!.evidence_ids.length <= maxReuseEvidenceIds);
   const reuseManifests = new Map<string, Pick<DocumentManifest, 'manifest_id' | 'evidence_ids'>>();

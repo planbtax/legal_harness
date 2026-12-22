@@ -123,6 +123,26 @@ test('OLTA court source reads bind missing display numbers only to the matching 
   assert.equal((await f.service.run('get_legal_research', coverageActor, { research_id: s.research_id })).evidence.length, 1);
 });
 
+test('a local government interpretation matches its list candidate and native lookup', async t => {
+  const document = { ...interpretation, kind: 'local_gov', documentId: '60087319', documentType: '자치단체 질의회신' };
+  const f = coverageFixture(name => name === interpretations ? list([document]) : detail({ ...document, body: '합성 회신' }));
+  t.after(() => f.service.close());
+  const request = { purpose: 'support', issue_ids: ['case'] };
+  const searched = await f.api('research_legal_sources', await f.start(), {
+    ...request, tool: interpretations, arguments: { query: 'fixture', type: 'local_gov' },
+  });
+  const candidate = searched.coverage.candidates.find(item => item.identity.document_id === document.documentId);
+  assert.equal(candidate?.identity.kind, 'administrative_interpretation');
+  const argumentsForLookup = { document_id: document.documentId, kind: 'local_gov' };
+  const search = observeSearch(interpretations, { query: 'fixture', type: 'local_gov' }, list([document]));
+  assert.deepEqual(nextCandidateStep({ candidates: [candidateFor(search.hits[0])], effective_evidence: [] }).arguments, argumentsForLookup);
+  const read = await f.api('research_legal_sources', searched, {
+    ...request, tool: lookup, candidate_id: candidate.candidate_id, arguments: argumentsForLookup,
+  });
+  assert.equal(read.evidence[0].identity.olta.kind, 'local_gov');
+  assert.deepEqual(candidateBody(candidate, read.evidence), read.evidence);
+});
+
 test('OLTA exact reads do not guess among duplicate displayed numbers or accept conflicting inputs', async t => {
   const second = { ...interpretation, documentId: '60099000', kind: 'moleg', documentType: '법제처 유권해석' };
   const f = coverageFixture(name => name === interpretations ? list([interpretation, second])

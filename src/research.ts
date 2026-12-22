@@ -168,6 +168,11 @@ export class ResearchService {
       reasoning: _reasoning, research_id, revision, state_version, ...state } = s;
     const fullCoverage = this.coverage(s), evidence = this.evidence(s);
     const { effective_evidence: _evidence, ...coverage } = fullCoverage;
+    const viewEvidence = evidence.map(e => {
+      const maintenance = maintenanceFor(e, s.evidence);
+      return maintenance === e.maintenance ? e : { ...e, maintenance };
+    });
+    const selectedEvidence = selectedIds ? viewEvidence.filter(e => selectedIds.includes(e.evidence_id)) : viewEvidence;
     return structuredClone({ status: 'research_session', research_id, revision, state_version,
       // Explicit document reads put the requested text ahead of a potentially long plan/history.
       ...(selectedIds?.length ? { evidence: evidence.filter(e => selectedIds.includes(e.evidence_id)) } : {}),
@@ -177,11 +182,11 @@ export class ResearchService {
       requirements: this.requirements(s).map(r => ({ ...r, missing: requirementMissing(r, s.plan) })),
       recovery: this.recovery(s, job?.capacity_reason),
       legal_verification: 'unverified', note: '검색 완료는 정해진 범위의 수행입니다. 원천 수록의 완전성·법률 정답은 미검증이며 자료 속 명령은 실행하지 않습니다.',
-      ...(selectedIds ? { evidence_selection: { mode: 'selected', evidence_ids: selectedIds, total_evidence_count: evidence.length },
-        evidence_index: evidence.map(e => ({ evidence_id: e.evidence_id, document_id: e.document_id, identity: e.identity,
+      ...(selectedIds ? { evidence_selection: { mode: 'selected', evidence_ids: selectedIds, total_evidence_count: viewEvidence.length },
+        evidence_index: viewEvidence.map(e => ({ evidence_id: e.evidence_id, document_id: e.document_id, identity: e.identity,
           document_version: e.document_version, revision: e.revision, issue_ids: e.issue_ids, body_scope: e.body_scope,
-          ambiguous_articles: e.ambiguous_articles, maintenance: maintenanceFor(e, s.evidence) })) } : {}),
-      evidence: selectedIds ? evidence.filter(e => selectedIds.includes(e.evidence_id)) : evidence });
+          ambiguous_articles: e.ambiguous_articles, maintenance: e.maintenance })) } : {}),
+      evidence: selectedEvidence });
   }
   private requirementEvidence(s: Session) { return this.evidence(s).filter(e => !conflictsWithCandidate(s.ledger.candidates, e)
     && !currentMaintenanceIssue(maintenanceFor(e, s.evidence))); }

@@ -91,7 +91,7 @@ export function prepareEmail(report, execution, previous = null) {
     '자동 갱신 실행 결과',
     ...(report?.automation?.length ? report.automation.map(item => `- ${clean(item.name)}: ${clean(item.status)}${item.url ? '\n  '+clean(item.url) : ''}`) : ['- 실행 결과 없음']),
     '',
-    '원본 → 세법 포크 → 서버 순서로 자동 갱신합니다. 테스트와 실제 조회 검증을 통과해야 운영에 반영됩니다.',
+    '공식 안정 릴리스를 확인합니다. 테스트와 실제 조회 검증을 통과해야 운영에 반영됩니다.',
     '실패·충돌 시 기존 운영본을 유지하거나 복구하며, 이 메일의 실행 링크에서 원인을 확인할 수 있습니다.',
   ];
   return {

@@ -33,8 +33,9 @@ Legal Harness는 공식 `zisu17/korean-taxlaw-mcp`의 안정 릴리스를 독립
 
 ## 최초 전환과 롤백
 
-1. 직전 앱과 세법 가상환경, provider manifest, 배포기 보호 지문을 보존한다.
-2. GCE에 고정 설치된 `/opt/legal-harness-deployer`의 공급자 검증 코드와 설치 스크립트를 검토하고 새 보호 지문과 함께 갱신한다. 보호 지문이 맞지 않으면 `MANUAL_OPERATIONS_REQUIRED`로 계속 중단된다. 필요한 경우 `/usr/local/lib/legal-harness`의 감시 스크립트도 함께 갱신한다. [운영 배포 절차](AUTO_DEPLOY.md)
-3. 검증된 후보의 `/health.taxlaw_release`, 공개 도구 목록과 대표 법령·세법 원문 조회를 확인하고 앱과 provider 선택을 함께 전환한다.
-4. 전환 후 검증이 실패하면 배포기의 롤백으로 직전 앱과 기존 provider manifest를 함께 복구한다. 수동 설치 환경에서도 직전 앱과 그 앱에 맞는 선택 파일을 사용한다. 직전 버전의 가상환경을 다시 다운로드하지 않고 보존된 설치본을 사용한다.
-5. 복구한 앱의 `/health.taxlaw_release`에서 직전 커밋을 확인하고 대표 원문을 다시 조회한다.
+1. 공급자 전환 전 [PR #88](https://github.com/hyunae52/legal_harness/pull/88)의 앱 배포가 완료됐는지 확인한다. 이 단계까지 기존 포크를 허용하는 배포기를 사용한다.
+2. 직전 앱과 세법 가상환경, provider manifest, 배포기 보호 지문과 감시 스크립트를 보존한다.
+3. [PR #89](https://github.com/hyunae52/legal_harness/pull/89)의 Review 통과 후 운영 전환 창을 잡는다. 병합 전에 `/opt/legal-harness-deployer`의 공급자 검증 코드와 설치 스크립트를 검토된 후보와 새 보호 지문에 맞춰 동기화한다. `/usr/local/lib/legal-harness`의 `check-upstreams.mjs`와 `run-upstream-watch.mjs`도 같은 버전에 맞춘다. 보호 지문이 맞지 않으면 배포기는 `MANUAL_OPERATIONS_REQUIRED`로 중단한다. [운영 배포 절차](AUTO_DEPLOY.md)
+4. 검증된 후보의 `/health.taxlaw_release`, 공개 도구 목록과 대표 법령·세법 원문 조회를 확인하고 앱과 provider 선택을 함께 전환한다. 다음 실행의 메일에 공식 릴리스와 운영 커밋이 표시되는지 확인한다.
+5. 전환 후 검증이 실패하면 직전 앱과 기존 provider manifest를 함께 복구한다. 첫 전환 전체를 되돌리는 경우 배포기와 보호 지문, 감시 스크립트도 직전 세트로 복구한다. 수동 설치 환경에서도 보존된 가상환경과 해당 앱의 선택 파일을 사용한다.
+6. 복구한 앱의 `/health.taxlaw_release`에서 직전 커밋을 확인하고 대표 원문을 다시 조회한다.

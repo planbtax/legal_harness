@@ -5,7 +5,8 @@ export { observedDocumentDate, documentDateIso } from './providerText.js';
 /** Provider fields and document headers only. A quotation mentioning a court is not an issuer. */
 export type AuthorityKind = 'supreme_court' | 'lower_court' | 'constitutional_court' | 'tax_appeal' | 'administrative_interpretation' | 'other';
 const oltaAuthorities = {
-  interpretation: 'administrative_interpretation', moleg: 'administrative_interpretation', tribunal: 'tax_appeal',
+  interpretation: 'administrative_interpretation', moleg: 'administrative_interpretation', local_gov: 'administrative_interpretation',
+  tribunal: 'tax_appeal',
   audit: 'tax_appeal', court: null, constitutional: 'constitutional_court',
 } as const;
 type OltaKind = keyof typeof oltaAuthorities;

@@ -50,6 +50,9 @@ test('Official OLTA parser and harness verification reach stdio, MCP, REST and r
     }
     const filtered = await mcp.callTool({ name, arguments: { ...input, tax_type: '취득세', sort: 'latest', date_from: '2025-01-01' } });
     assert.equal(filtered._meta[OUTCOME_META].status, 'empty_confirmed');
+    const numberField = name === 'search_local_tax_interpretations' ? 'document_number' : 'case_number';
+    const whitespaceNumber = await mcp.callTool({ name, arguments: { ...input, [numberField]: '   ' } });
+    assert.equal(whitespaceNumber._meta[OUTCOME_META].status, 'empty_confirmed');
     const contradiction = await fetch(origin + '/api/analyze', { method: 'POST', headers,
       body: JSON.stringify({ tool: name, query: '__contradiction__', arguments: { query: '__contradiction__' } }) });
     assert.equal(contradiction.status, 502);
@@ -61,6 +64,12 @@ test('Official OLTA parser and harness verification reach stdio, MCP, REST and r
       assert.equal(reply.result._meta[OUTCOME_META].status, 'empty_confirmed');
     } finally { await withoutTelemetry.close(); }
   }
+  const page = await mcp.callTool({ name: 'search_local_tax_interpretations',
+    arguments: { query: '__public_page__', type: 'mois', page: 2, limit: 20 } });
+  assert.equal(page.isError, false);
+  assert.equal(page.structuredContent.total, 25);
+  assert.deepEqual(page.structuredContent.items.map(item => item.documentId),
+    ['61000020', '61000021', '61000022', '61000023', '61000024']);
   const research = new ResearchService(retrieval);
   try {
     const initial = await research.run('start_legal_research', coverageActor, { plan: coveragePlan() });

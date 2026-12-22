@@ -2,7 +2,7 @@
 
 [기능 흐름과 변경 기준](RESEARCH_ARCHITECTURE.md) · `node scripts/code-graph.mjs`로 갱신
 
-서버 모듈 66개에서 직접 연결 197개를 찾았다. 화살표는 가져오는 쪽에서 사용하는 모듈을 향한다. 숫자는 영역 사이의 연결 수다. 점선은 별도 프로세스나 워커로 실행하는 파일이다. 타입 전용 참조와 외부 패키지, 런타임 의존성 주입은 제외한다.
+서버 모듈 66개에서 직접 연결 198개를 찾았다. 화살표는 가져오는 쪽에서 사용하는 모듈을 향한다. 숫자는 영역 사이의 연결 수다. 점선은 별도 프로세스나 워커로 실행하는 파일이다. 타입 전용 참조와 외부 패키지, 런타임 의존성 주입은 제외한다.
 
 ```mermaid
 flowchart TD
@@ -28,7 +28,7 @@ flowchart TD
   g2 -->|5| g6
   g4 -->|3| g6
   g1 -->|8| g6
-  g1 -->|11| g2
+  g1 -->|12| g2
   g1 -->|3| g0
   g1 -->|4| g4
   g1 -->|6| g3
@@ -120,7 +120,7 @@ flowchart LR
 | [researchRequirements](../src/researchRequirements.ts) | [contracts](../src/contracts.ts), [researchBodyPolicy](../src/researchBodyPolicy.ts) |
 | [researchContracts](../src/researchContracts.ts) | [dates](../src/dates.ts), [publicAccess](../src/publicAccess.ts), [reasoningContracts](../src/reasoningContracts.ts), [schemaCompact](../src/schemaCompact.ts) |
 | [researchRecovery](../src/researchRecovery.ts) | [contracts](../src/contracts.ts) |
-| [researchPresentation](../src/researchPresentation.ts) | [contracts](../src/contracts.ts), [evidence](../src/evidence.ts), [inputDiagnostics](../src/inputDiagnostics.ts), [researchBodyPolicy](../src/researchBodyPolicy.ts), [researchStorage](../src/researchStorage.ts) |
+| [researchPresentation](../src/researchPresentation.ts) | [contracts](../src/contracts.ts), [evidence](../src/evidence.ts), [inputDiagnostics](../src/inputDiagnostics.ts), [researchBodyPolicy](../src/researchBodyPolicy.ts), [researchStorage](../src/researchStorage.ts), [taxMaintenance](../src/taxMaintenance.ts) |
 | [stageGuides](../src/stageGuides.ts) | — |
 
 ## 원문 조회와 저장
